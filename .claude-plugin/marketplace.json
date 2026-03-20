@@ -1,0 +1,4 @@
+{
+  "marketplaceName": "cc-company",
+  "description": "Virtual AI company organization plugin for Claude Code. Creates a .company/ folder structure with departments, secretary routing, and task management."
+}
