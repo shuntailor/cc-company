@@ -11,7 +11,7 @@
       "name": "company",
       "source": "./plugins/company",
       "description": "Virtual company organization builder. Secretary as gatekeeper, CEO routes tasks to departments. Includes TODO management, brainstorming, and project tracking.",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "author": {
         "name": "shuntailor"
       },
