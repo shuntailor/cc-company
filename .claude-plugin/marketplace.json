@@ -1,4 +1,24 @@
 {
-  "marketplaceName": "cc-company",
-  "description": "Virtual AI company organization plugin for Claude Code. Creates a .company/ folder structure with departments, secretary routing, and task management."
+  "name": "cc-company",
+  "owner": {
+    "name": "shuntailor"
+  },
+  "metadata": {
+    "description": "Virtual AI company organization plugin for Claude Code. Creates a .company/ folder structure with departments, secretary routing, and task management."
+  },
+  "plugins": [
+    {
+      "name": "company",
+      "source": "./plugins/company",
+      "description": "Virtual company organization builder. Secretary as gatekeeper, CEO routes tasks to departments. Includes TODO management, brainstorming, and project tracking.",
+      "version": "1.1.0",
+      "author": {
+        "name": "shuntailor"
+      },
+      "repository": "https://github.com/shuntailor/cc-company",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": ["company", "organization", "secretary", "productivity", "management"]
+    }
+  ]
 }
