@@ -63,6 +63,47 @@ Which departments do you need? (comma-separated numbers or names)
 Or type "default" for: Research, Marketing, Blog, Sales, Creative
 ```
 
+### Q6: Gmail status reports
+```
+Would you like to receive status reports via Gmail when important events happen?
+(CEO decisions, task completions, research reports, etc.)
+1. Yes
+2. No (skip)
+```
+
+If **Yes**:
+
+1. Ask for Gmail address:
+```
+Enter the Gmail address to receive reports:
+```
+
+2. **Auto-connect Gmail** — call `mcp__claude_ai_Gmail__gmail_get_profile`:
+   - **Success** → Gmail connected. Send a welcome email via `mcp__claude_ai_Gmail__gmail_create_draft`:
+     - Subject: `[Company Name] — Gmail Reports Activated`
+     - Body (HTML): Welcome message confirming setup, listing which events trigger reports
+     - Tell user: "Gmail connected! You'll receive reports on important events automatically."
+   - **Failure** (MCP not available, auth error, etc.) → **auto-skip gracefully**:
+     > Gmail connection is not available right now. Skipping — you can enable it later by editing .company/CLAUDE.md.
+     - Set `gmail.enabled: false` and continue. Do NOT retry. Do NOT block setup.
+
+3. Store config in `.company/CLAUDE.md`:
+```yaml
+## Gmail Reports
+gmail:
+  enabled: true  # or false
+  address: user@gmail.com
+  events:
+    - ceo_decision      # CEO makes a strategic decision
+    - tasks_completed   # All department agents finish their work
+    - research_report   # Research team returns findings
+    - daily_summary     # End of /company session with completed work
+```
+
+If **No**:
+- Store `gmail.enabled: false` in CLAUDE.md
+- Continue setup without interruption
+
 **RULES**:
 - Secretary, CEO, PM, Research are always included automatically. Do NOT ask about them.
 - Do NOT show "plugin", marketplace names, or internal identifiers as choices.
@@ -77,7 +118,7 @@ Create this structure (mandatory + selected departments):
 
 ```
 .company/
-├── CLAUDE.md              ← Organization rules, goals, routing logic
+├── CLAUDE.md              ← Organization rules, goals, routing, Gmail config
 ├── daily-log.md           ← Activity log (auto-updated, NEVER ask permission)
 ├── secretary/
 │   ├── _template.md
@@ -128,6 +169,7 @@ Write `.company/CLAUDE.md` with:
 4. **Workflow pipeline** — Secretary → CEO → Research → PM → Departments (parallel)
 5. **File naming** — `YYYY-MM-DD.md` for daily, `kebab-case.md` for topics
 6. **TODO format** — `- [ ] task | priority: high/medium/low | due: YYYY-MM-DD`
+7. **Gmail config** — enabled/disabled, address, trigger events (from Q6)
 
 ### Skill mapping in CLAUDE.md
 
@@ -170,7 +212,9 @@ tags: []
 
 ---
 
-## Step 6: Daily log (MANDATORY — no confirmation needed)
+## Step 6: Daily log & Gmail event system (MANDATORY)
+
+### 6-1. Daily log — no confirmation needed
 
 All significant actions are logged in `.company/daily-log.md`.
 **NEVER ask permission to edit daily-log.md. Write directly without AskUserQuestion.**
@@ -183,7 +227,95 @@ Format:
 - [Research] Research summary
 - [Decision] Important decision
 - [Update] Project update
+- [Gmail] Report sent / Report failed — skipped
 ```
+
+### 6-2. Gmail event-driven reports
+
+**When Gmail is enabled**, the following events trigger an automatic email report.
+Each event type produces a different email. All emails are sent via `mcp__claude_ai_Gmail__gmail_create_draft`.
+
+#### Event: `ceo_decision`
+**Trigger**: CEO logs a decision in `ceo/decisions/`
+
+```
+Subject: [Company Name] CEO Decision — [topic]
+ContentType: text/html
+
+<h2>CEO Decision</h2>
+<p><strong>[topic]</strong></p>
+<p><strong>Date:</strong> YYYY-MM-DD</p>
+<h3>Research Summary</h3>
+<p>[key findings]</p>
+<h3>Decision</h3>
+<p>[what was decided]</p>
+<h3>Assigned To</h3>
+<ul><li>[dept]: [task]</li></ul>
+<hr><p><em>cc-company auto-report</em></p>
+```
+
+#### Event: `research_report`
+**Trigger**: Research agent returns findings
+
+```
+Subject: [Company Name] Research Report — [topic]
+ContentType: text/html
+
+<h2>Research Report</h2>
+<p><strong>Topic:</strong> [topic]</p>
+<h3>Key Findings</h3>
+<ul><li>[finding 1]</li><li>[finding 2]</li></ul>
+<h3>Sources</h3>
+<ul><li>[source]</li></ul>
+<h3>Recommendation</h3>
+<p>[recommendation]</p>
+<hr><p><em>cc-company auto-report</em></p>
+```
+
+#### Event: `tasks_completed`
+**Trigger**: All department agents finish and PM consolidates
+
+```
+Subject: [Company Name] Tasks Completed — YYYY-MM-DD
+ContentType: text/html
+
+<h2>Task Completion Report</h2>
+<p><strong>Date:</strong> YYYY-MM-DD</p>
+<h3>Completed Tasks</h3>
+<table>
+<tr><th>Department</th><th>Task</th><th>Output</th></tr>
+<tr><td>[dept]</td><td>[task]</td><td>[file/result]</td></tr>
+</table>
+<h3>Files Created</h3>
+<ul><li>[file path]</li></ul>
+<hr><p><em>cc-company auto-report</em></p>
+```
+
+#### Event: `daily_summary`
+**Trigger**: End of `/company` session when work was completed
+
+```
+Subject: [Company Name] Daily Summary — YYYY-MM-DD
+ContentType: text/html
+
+<h2>Daily Summary</h2>
+<p><strong>Date:</strong> YYYY-MM-DD</p>
+[entire daily-log.md entry for today, formatted as HTML]
+<hr><p><em>cc-company auto-report</em></p>
+```
+
+### 6-3. Gmail failure handling
+
+**ALL Gmail sends MUST be wrapped in graceful failure logic:**
+
+1. Attempt `mcp__claude_ai_Gmail__gmail_create_draft`
+2. If it fails for ANY reason (tool unavailable, auth expired, network error, rate limit):
+   - Do **NOT** halt the workflow
+   - Do **NOT** retry
+   - Do **NOT** ask the user
+   - Log in daily-log.md: `- [Gmail] [event_type] report failed — skipped`
+   - Continue the workflow normally
+3. The local `.company/` files are always the source of truth. Gmail is a convenience notification layer, never a blocker.
 
 ---
 
@@ -256,13 +388,17 @@ Agent(
 )
 ```
 
+→ **Gmail event: `research_report`** (auto-send if enabled)
+
 ### 7-4. CEO makes decisions with research context
 
 After Research returns, CEO:
 
 1. Reviews research findings
 2. Makes strategic decisions for each task
-3. Logs decisions in `ceo/decisions/YYYY-MM-DD-topic.md`:
+3. Logs decisions in `ceo/decisions/YYYY-MM-DD-topic.md`
+
+→ **Gmail event: `ceo_decision`** (auto-send if enabled)
 
 ```markdown
 ---
@@ -323,6 +459,9 @@ After all departments complete, PM:
 2. Presents a consolidated summary to the user
 3. Logs everything in daily-log.md (automatically, no permission needed)
 
+→ **Gmail event: `tasks_completed`** (auto-send if enabled)
+→ **Gmail event: `daily_summary`** (auto-send if enabled, end of session)
+
 ---
 
 ## Step 8: Multi-agent parallel execution
@@ -374,12 +513,16 @@ User dumps thoughts:
 1. **Secretary** organizes → 3 tasks identified
 2. **CEO** → sends to **Research** first
 3. **Research** agent investigates AI agent trends → returns findings
-4. **CEO** decides: Blog writes article, Marketing creates SNS content
-5. **PM** creates 2 tickets → dispatches 2 agents in parallel:
+4. → Gmail: research_report sent
+5. **CEO** decides: Blog writes article, Marketing creates SNS content
+6. → Gmail: ceo_decision sent
+7. **PM** creates 2 tickets → dispatches 2 agents in parallel:
    - Agent 1: Blog dept → writes article using research findings
    - Agent 2: Marketing dept → creates Instagram content plan
-6. **PM** consolidates results → presents to user
-7. **daily-log.md** updated automatically
+8. **PM** consolidates results → presents to user
+9. → Gmail: tasks_completed sent
+10. **daily-log.md** updated automatically
+11. → Gmail: daily_summary sent
 
 ---
 
@@ -393,20 +536,22 @@ Secretary
 CEO
   ↓ (sends to Research FIRST)
 Research ← Agent (investigates, returns findings)
-  ↓
+  ↓                          → Gmail: research_report
 CEO (makes decisions with research context)
-  ↓
+  ↓                          → Gmail: ceo_decision
 PM (creates tickets, distributes)
   ↓
 ┌─────────────┬──────────────┬──────────────┐
 Blog Agent    Marketing Agent Engineering Agent  ← parallel
 └─────────────┴──────────────┴──────────────┘
   ↓
-PM (consolidates results)
+PM (consolidates results)    → Gmail: tasks_completed
   ↓
 User (receives summary)
   ↓
-daily-log.md (auto-updated)
+daily-log.md (auto-updated)  → Gmail: daily_summary
+
+* Gmail sends are fire-and-forget. Failure = skip + log, never block.
 ```
 
 ---
@@ -418,3 +563,11 @@ Users can add departments anytime:
 2. Add `_template.md`
 3. Run `/company` → Secretary will recognize new departments
 4. CLAUDE.md auto-updates
+
+### Gmail settings
+
+Edit `.company/CLAUDE.md` to change Gmail config:
+- `gmail.enabled`: true/false
+- `gmail.address`: recipient email
+- `gmail.events`: list of event types to send reports for
+- To disable a specific event, remove it from the events list
