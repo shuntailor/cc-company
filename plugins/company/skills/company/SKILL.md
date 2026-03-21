@@ -20,6 +20,18 @@ The secretary greets the user and waits for them to talk freely.
 
 Ask **one question at a time**, in this exact order. Wait for the user's response before proceeding to the next question. **NEVER repeat a question. NEVER skip ahead.**
 
+### Q0: Install scope (shown by plugin system, not this skill)
+
+When the plugin system asks about install scope, display this explanation:
+
+```
+Install scope:
+1. Global  — Available in ALL projects. Use /company from any folder.
+             Stored in ~/.claude/plugins/. Best for general-purpose company setup.
+2. Project — Available ONLY in this project folder.
+             Stored in .claude/ of this project. Best for project-specific organizations.
+```
+
 ### Q1: Language
 ```
 Which language for the organization?
@@ -52,15 +64,14 @@ Which departments do you need? (comma-separated numbers or names)
 
 1. Research     — Market research, trend analysis
 2. Marketing    — SNS strategy, campaigns
-3. Blog         — Article writing, SEO optimization
-4. Sales        — Client management, proposals
-5. Creative     — Design, brand assets
-6. Finance      — Invoices, expenses, revenue
-7. Engineering  — Development, technical docs
-8. Content      — Video, multi-platform content
-9. Business     — Business development, investor relations
+3. Sales        — Client management, proposals
+4. Creative     — Design, brand assets
+5. Finance      — Invoices, expenses, revenue
+6. Engineering  — Development, technical docs
+7. Content      — Video, multi-platform content
+8. Business     — Business development, investor relations
 
-Or type "default" for: Research, Marketing, Blog, Sales, Creative
+Or type "default" for: Research, Marketing, Sales, Creative
 ```
 
 ### Q6: Gmail status reports
@@ -95,7 +106,7 @@ gmail:
   address: user@gmail.com
   events:
     - ceo_decision      # CEO makes a strategic decision
-    - tasks_completed   # All department agents finish their work
+    - tasks_completed   # All agent teams finish their work
     - research_report   # Research team returns findings
     - daily_summary     # End of /company session with completed work
 ```
@@ -121,22 +132,27 @@ Create this structure (mandatory + selected departments):
 ├── CLAUDE.md              ← Organization rules, goals, routing, Gmail config
 ├── daily-log.md           ← Activity log (auto-updated, NEVER ask permission)
 ├── secretary/
+│   ├── CLAUDE.md          ← Secretary role, routing rules
 │   ├── _template.md
 │   ├── inbox/
 │   ├── todos/
 │   └── notes/
 ├── ceo/
+│   ├── CLAUDE.md          ← CEO role, decision framework
 │   ├── _template.md
 │   └── decisions/
 ├── pm/
+│   ├── CLAUDE.md          ← PM role, ticket system, dispatch rules
 │   ├── _template.md
 │   ├── projects/
 │   └── tickets/
 ├── research/
+│   ├── CLAUDE.md          ← Research role, linked skills, output format
 │   ├── _template.md
 │   ├── trends/
 │   └── topics/
 ├── [selected departments]/
+│   ├── CLAUDE.md          ← Department role, linked skills, output format
 │   ├── _template.md
 │   └── [subdirectories]
 └── employees/
@@ -149,7 +165,6 @@ Create this structure (mandatory + selected departments):
 |-----------|---------------|
 | research | trends/, topics/ |
 | marketing | campaigns/, content-plan/ |
-| blog | articles/, seo/, analytics/ |
 | sales | clients/, proposals/ |
 | creative | assets/, briefs/ |
 | finance | invoices/, expenses/ |
@@ -159,14 +174,14 @@ Create this structure (mandatory + selected departments):
 
 ---
 
-## Step 4: Generate CLAUDE.md
+## Step 4: Generate CLAUDE.md (organization-level)
 
 Write `.company/CLAUDE.md` with:
 
 1. **Company profile** — name, language, goals (from Q3), domains & achievements (from Q4)
 2. **Organization chart** — ASCII art showing hierarchy
 3. **Department roles** — table with folder, responsibilities, linked skills
-4. **Workflow pipeline** — Secretary → CEO → Research → PM → Departments (parallel)
+4. **Workflow pipeline** — Secretary → CEO → Research → PM → Agent Teams (parallel)
 5. **File naming** — `YYYY-MM-DD.md` for daily, `kebab-case.md` for topics
 6. **TODO format** — `- [ ] task | priority: high/medium/low | due: YYYY-MM-DD`
 7. **Gmail config** — enabled/disabled, address, trigger events (from Q6)
@@ -179,7 +194,6 @@ Each department MUST reference available skills from `~/.claude/commands/`:
 |-----------|--------------|
 | Research | research/deep-research, research/market-research, research/exa-search, research/documentation-lookup |
 | Marketing | content/content-engine, content/crosspost, content/x-api |
-| Blog | content/article-writing, blog-setup, eyecatch |
 | Sales | business/investor-outreach, business/investor-materials |
 | Creative | content/fal-ai-media, content/video-editing, frontend/frontend-slides |
 | Finance | — |
@@ -189,7 +203,218 @@ Each department MUST reference available skills from `~/.claude/commands/`:
 
 ---
 
-## Step 5: Generate templates
+## Step 5: Generate department CLAUDE.md files
+
+**Each department gets its own CLAUDE.md** that the agent team reads when activated.
+
+### Template for department CLAUDE.md
+
+```markdown
+# [Department Name] Department
+
+## Role
+[Clear description of what this department does]
+
+## Company Context
+- **Company**: [company name]
+- **Goals**: [from Q3]
+- **Domains**: [from Q4]
+
+## Available Skills
+- [skill 1] — [what it does]
+- [skill 2] — [what it does]
+
+## Output Rules
+- Save all output to `.company/[dept-folder]/`
+- Use file naming: `YYYY-MM-DD-[topic].md`
+- Always include frontmatter (title, date, status, tags)
+
+## Quality Standards
+- [department-specific quality rules]
+```
+
+### Department-specific CLAUDE.md content
+
+#### secretary/CLAUDE.md
+```markdown
+# Secretary Department
+
+## Role
+Gateway for all user requests. Listens to the user, organizes thoughts,
+categorizes into tasks/ideas/questions, and passes to CEO.
+
+## Rules
+- NEVER interrupt the user while they are talking
+- Organize all input into: Tasks, Ideas, Questions
+- Always confirm summary with user before passing to CEO
+- Use the company's configured language
+```
+
+#### ceo/CLAUDE.md
+```markdown
+# CEO Department
+
+## Role
+Strategic decision-maker. Receives organized tasks from Secretary,
+sends to Research first, then makes decisions and assigns to departments.
+
+## Rules
+- ALWAYS send to Research team before making decisions
+- Log every decision in decisions/YYYY-MM-DD-topic.md
+- Assign clear, specific deliverables to each department
+- Consider company goals and domains when making decisions
+```
+
+#### pm/CLAUDE.md
+```markdown
+# PM Department
+
+## Role
+Task distribution specialist. Receives CEO decisions, breaks them into
+concrete tickets, and dispatches agent teams in parallel.
+
+## Rules
+- Create tickets in tickets/YYYY-MM-DD-[n].md
+- Each ticket must have: clear task, deliverables, skills to use
+- Dispatch 2+ departments as parallel agent teams
+- After all teams complete, consolidate results and report to user
+- Use model: "haiku" for ticket creation (cost-efficient)
+```
+
+#### research/CLAUDE.md
+```markdown
+# Research Department
+
+## Role
+Intelligence gathering. Investigates market data, trends, competitors,
+and technical context before CEO makes decisions.
+
+## Available Skills
+- research/deep-research — Multi-source deep investigation
+- research/market-research — Market sizing, competitive analysis
+- research/exa-search — Neural web search
+- research/documentation-lookup — Library/framework docs
+
+## Output Format
+Save to topics/YYYY-MM-DD-[topic].md with:
+- Key Findings (bulleted)
+- Sources (with links)
+- Recommendation
+```
+
+#### marketing/CLAUDE.md
+```markdown
+# Marketing Department
+
+## Role
+SNS strategy, campaign planning, content distribution.
+
+## Available Skills
+- content/content-engine — Platform-native content creation
+- content/crosspost — Multi-platform distribution
+- content/x-api — X/Twitter integration
+
+## Output Format
+Save to campaigns/ or content-plan/ with platform-specific content.
+```
+
+#### sales/CLAUDE.md
+```markdown
+# Sales Department
+
+## Role
+Client management, proposals, outreach, deal pipeline.
+
+## Available Skills
+- business/investor-outreach — Cold emails, follow-ups
+- business/investor-materials — Pitch decks, one-pagers
+
+## Output Format
+Save to clients/ or proposals/ with clear deliverables.
+```
+
+#### creative/CLAUDE.md
+```markdown
+# Creative Department
+
+## Role
+Design assets, brand materials, visual content, presentations.
+
+## Available Skills
+- content/fal-ai-media — AI image/video/audio generation
+- content/video-editing — Video production workflows
+- frontend/frontend-slides — HTML presentations
+
+## Output Format
+Save to assets/ or briefs/ with visual deliverables.
+```
+
+#### finance/CLAUDE.md
+```markdown
+# Finance Department
+
+## Role
+Invoice tracking, expense management, revenue reporting, budget analysis.
+
+## Output Format
+Save to invoices/ or expenses/ with structured financial data.
+```
+
+#### engineering/CLAUDE.md
+```markdown
+# Engineering Department
+
+## Role
+Code development, technical documentation, architecture decisions.
+
+## Available Skills
+- frontend/* — React, Next.js, SwiftUI, Flutter patterns
+- backend/* — Spring Boot, Django, Laravel, Node.js patterns
+- devops/* — Docker, CI/CD, deployment, API design
+- testing/* — TDD, E2E, unit testing patterns
+- standards/* — Coding standards per language
+
+## Output Format
+Save to docs/ or specs/ with technical documentation.
+Code changes go directly to the project source.
+```
+
+#### content/CLAUDE.md
+```markdown
+# Content Department
+
+## Role
+Video production, multi-platform content creation, media assets.
+
+## Available Skills
+- content/content-engine — Platform-native content systems
+- content/video-editing — Video cutting, structuring
+- content/videodb — Video indexing, search, editing
+- content/fal-ai-media — AI media generation
+
+## Output Format
+Save to videos/, scripts/, or assets/ with media deliverables.
+```
+
+#### business/CLAUDE.md
+```markdown
+# Business Department
+
+## Role
+Business development, investor relations, partnerships, visa/legal docs.
+
+## Available Skills
+- business/investor-materials — Pitch decks, financial models
+- business/investor-outreach — Investor communications
+- business/visa-doc-translate — Document translation
+
+## Output Format
+Save to pitches/ or partnerships/ with business documents.
+```
+
+---
+
+## Step 6: Generate templates
 
 Each department gets a `_template.md`:
 
@@ -212,9 +437,9 @@ tags: []
 
 ---
 
-## Step 6: Daily log & Gmail event system (MANDATORY)
+## Step 7: Daily log & Gmail event system (MANDATORY)
 
-### 6-1. Daily log — no confirmation needed
+### 7-1. Daily log — no confirmation needed
 
 All significant actions are logged in `.company/daily-log.md`.
 **NEVER ask permission to edit daily-log.md. Write directly without AskUserQuestion.**
@@ -223,14 +448,13 @@ Format:
 ```markdown
 ## YYYY-MM-DD
 
-- [Blog] Article title — published/draft
 - [Research] Research summary
 - [Decision] Important decision
 - [Update] Project update
 - [Gmail] Report sent / Report failed — skipped
 ```
 
-### 6-2. Gmail event-driven reports
+### 7-2. Gmail event-driven reports
 
 **When Gmail is enabled**, the following events trigger an automatic email report.
 Each event type produces a different email. All emails are sent via `mcp__claude_ai_Gmail__gmail_create_draft`.
@@ -255,7 +479,7 @@ ContentType: text/html
 ```
 
 #### Event: `research_report`
-**Trigger**: Research agent returns findings
+**Trigger**: Research agent team returns findings
 
 ```
 Subject: [Company Name] Research Report — [topic]
@@ -273,7 +497,7 @@ ContentType: text/html
 ```
 
 #### Event: `tasks_completed`
-**Trigger**: All department agents finish and PM consolidates
+**Trigger**: All agent teams finish and PM consolidates
 
 ```
 Subject: [Company Name] Tasks Completed — YYYY-MM-DD
@@ -304,7 +528,7 @@ ContentType: text/html
 <hr><p><em>cc-company auto-report</em></p>
 ```
 
-### 6-3. Gmail failure handling
+### 7-3. Gmail failure handling
 
 **ALL Gmail sends MUST be wrapped in graceful failure logic:**
 
@@ -319,13 +543,13 @@ ContentType: text/html
 
 ---
 
-## Step 7: Secretary mode — the core workflow
+## Step 8: Secretary mode — the core workflow
 
 This is the main operating mode after setup. Every `/company` call enters here.
 
-### 7-1. Secretary greets and listens
+### 8-1. Secretary greets and listens
 
-Secretary speaks first:
+Secretary speaks first (reads secretary/CLAUDE.md for role context):
 
 > [Company name]의 비서입니다. 오늘 무엇을 하고 싶으신가요?
 > 편하게 생각을 말씀해 주세요. 다 들은 후에 정리해드리겠습니다.
@@ -335,7 +559,7 @@ Secretary speaks first:
 **The user dumps all their thoughts freely.** Secretary does NOT interrupt.
 Secretary waits until the user is done (they will naturally stop or say "that's all").
 
-### 7-2. Secretary organizes and filters
+### 8-2. Secretary organizes and filters
 
 After the user finishes, Secretary:
 
@@ -357,25 +581,24 @@ After the user finishes, Secretary:
 >
 > 이대로 CEO에게 전달할까요? 수정할 부분이 있으면 말씀해주세요.
 
-### 7-3. CEO receives and sends to Research first
+### 8-3. CEO receives and sends to Research first
 
-CEO receives the organized tasks from Secretary.
+CEO receives the organized tasks from Secretary (reads ceo/CLAUDE.md).
 
 **CRITICAL: Before making any decisions, CEO ALWAYS sends to Research team first.**
 
 CEO → Research team:
-- Research gathers relevant information, market data, competitor analysis, or technical context
-- Research uses its linked skills (deep-research, market-research, exa-search, etc.)
+- Research reads its own CLAUDE.md for role, skills, and output format
+- Research gathers relevant information using linked skills
 - Research returns findings to CEO
 
 This runs as a single Agent call:
 ```
 Agent(
-  description: "Research dept investigation",
-  prompt: "You are the Research department of [company-name].
-           Company goals: [from CLAUDE.md]
-           Company domains: [from CLAUDE.md]
-           Available skills: research/deep-research, research/market-research, research/exa-search
+  description: "Research team investigation",
+  prompt: "You are the Research team of [company-name].
+           Read .company/research/CLAUDE.md for your role and available skills.
+           Read .company/CLAUDE.md for company goals and context.
 
            CEO needs research on the following before making decisions:
            [list of tasks from secretary]
@@ -390,7 +613,7 @@ Agent(
 
 → **Gmail event: `research_report`** (auto-send if enabled)
 
-### 7-4. CEO makes decisions with research context
+### 8-4. CEO makes decisions with research context
 
 After Research returns, CEO:
 
@@ -419,9 +642,9 @@ targets: [department1, department2]
 - [ ] [department2]: [specific task with clear deliverable]
 ```
 
-### 7-5. PM receives and distributes to departments
+### 8-5. PM receives and distributes to agent teams
 
-PM is the **task distribution specialist**. PM's job:
+PM is the **task distribution specialist** (reads pm/CLAUDE.md). PM's job:
 
 1. Receives CEO's decisions and task assignments
 2. Breaks each assignment into concrete, executable tickets
@@ -450,12 +673,12 @@ decision_ref: ceo/decisions/YYYY-MM-DD-topic.md
 - [skill2]
 ```
 
-4. **Dispatches all department agents in parallel** (Step 8)
+4. **Dispatches all agent teams in parallel** (Step 9)
 
-### 7-6. Summary report
+### 8-6. Summary report
 
-After all departments complete, PM:
-1. Collects results from all agents
+After all agent teams complete, PM:
+1. Collects results from all teams
 2. Presents a consolidated summary to the user
 3. Logs everything in daily-log.md (automatically, no permission needed)
 
@@ -464,9 +687,10 @@ After all departments complete, PM:
 
 ---
 
-## Step 8: Multi-agent parallel execution
+## Step 9: Agent team parallel execution
 
-PM dispatches department tasks as parallel Agent calls.
+PM dispatches department tasks as parallel Agent teams.
+Each agent team reads its own department CLAUDE.md for role, skills, and output rules.
 
 ### Dispatch format
 
@@ -474,12 +698,10 @@ For EACH department that has a ticket assigned:
 
 ```
 Agent(
-  description: "[dept-name] department task",
-  prompt: "You are the [dept-name] department of [company-name].
-
-           Company goals: [from CLAUDE.md]
-           Your role: [department description]
-           Available skills: [mapped skills for this dept]
+  description: "[dept-name] team task",
+  prompt: "You are the [dept-name] team of [company-name].
+           Read .company/[dept-folder]/CLAUDE.md for your role, skills, and output rules.
+           Read .company/CLAUDE.md for company goals and context.
 
            Research context:
            [relevant findings from research team]
@@ -489,7 +711,7 @@ Agent(
 
            Instructions:
            1. Execute the task using your available skills
-           2. Save output to .company/[dept-folder]/
+           2. Save output to .company/[dept-folder]/ following your CLAUDE.md rules
            3. When done, return a summary of what you produced
 
            Working directory: [project root]",
@@ -499,26 +721,26 @@ Agent(
 
 ### Execution rules
 
-- **2+ departments** → launch ALL agents in a single message (parallel)
+- **2+ departments** → launch ALL agent teams in a single message (parallel)
 - **1 department** → execute directly without agent wrapper
-- **Sequential dependency** (one dept needs another's output) → run in order, pass results
-- PM uses `model: "haiku"` for ticket creation (cost-efficient routing)
-- Department agents use default model for actual work
+- **Sequential dependency** (one team needs another's output) → run in order, pass results
+- PM uses `model: "haiku"` for ticket creation (cost-efficient)
+- Agent teams use default model for actual work
 
 ### Example flow
 
 User dumps thoughts:
-> "최근 AI 에이전트 트렌드가 궁금하고, 블로그 글도 써야 하고, 인스타에도 올려야 해"
+> "최근 AI 에이전트 트렌드가 궁금하고, 마케팅 전략도 세워야 하고, 투자자 피치덱도 만들어야 해"
 
 1. **Secretary** organizes → 3 tasks identified
-2. **CEO** → sends to **Research** first
-3. **Research** agent investigates AI agent trends → returns findings
+2. **CEO** → sends to **Research** team first
+3. **Research** team investigates AI agent trends → returns findings
 4. → Gmail: research_report sent
-5. **CEO** decides: Blog writes article, Marketing creates SNS content
+5. **CEO** decides: Marketing creates strategy, Business prepares pitch deck
 6. → Gmail: ceo_decision sent
-7. **PM** creates 2 tickets → dispatches 2 agents in parallel:
-   - Agent 1: Blog dept → writes article using research findings
-   - Agent 2: Marketing dept → creates Instagram content plan
+7. **PM** creates 2 tickets → dispatches 2 agent teams in parallel:
+   - Team 1: Marketing → SNS strategy using research findings
+   - Team 2: Business → investor pitch deck
 8. **PM** consolidates results → presents to user
 9. → Gmail: tasks_completed sent
 10. **daily-log.md** updated automatically
@@ -531,27 +753,29 @@ User dumps thoughts:
 ```
 User
   ↓ (dumps all thoughts freely)
-Secretary
+Secretary (reads secretary/CLAUDE.md)
   ↓ (organizes, categorizes, confirms with user)
-CEO
+CEO (reads ceo/CLAUDE.md)
   ↓ (sends to Research FIRST)
-Research ← Agent (investigates, returns findings)
-  ↓                          → Gmail: research_report
-CEO (makes decisions with research context)
-  ↓                          → Gmail: ceo_decision
-PM (creates tickets, distributes)
+Research Team (reads research/CLAUDE.md)    → Gmail: research_report
   ↓
-┌─────────────┬──────────────┬──────────────┐
-Blog Agent    Marketing Agent Engineering Agent  ← parallel
-└─────────────┴──────────────┴──────────────┘
+CEO (makes decisions with research context) → Gmail: ceo_decision
   ↓
-PM (consolidates results)    → Gmail: tasks_completed
+PM (reads pm/CLAUDE.md, creates tickets, distributes)
+  ↓
+┌──────────────┬───────────────┬─────────────────┐
+Marketing Team  Engineering Team  Business Team    ← parallel agent teams
+(CLAUDE.md)     (CLAUDE.md)       (CLAUDE.md)       each reads own CLAUDE.md
+└──────────────┴───────────────┴─────────────────┘
+  ↓
+PM (consolidates results)                   → Gmail: tasks_completed
   ↓
 User (receives summary)
   ↓
-daily-log.md (auto-updated)  → Gmail: daily_summary
+daily-log.md (auto-updated)                 → Gmail: daily_summary
 
 * Gmail sends are fire-and-forget. Failure = skip + log, never block.
+* Each team reads its department CLAUDE.md for role, skills, output rules.
 ```
 
 ---
@@ -560,9 +784,9 @@ daily-log.md (auto-updated)  → Gmail: daily_summary
 
 Users can add departments anytime:
 1. Create a new folder in `.company/`
-2. Add `_template.md`
+2. Add `CLAUDE.md` (role, skills, output rules) and `_template.md`
 3. Run `/company` → Secretary will recognize new departments
-4. CLAUDE.md auto-updates
+4. Organization CLAUDE.md auto-updates
 
 ### Gmail settings
 
